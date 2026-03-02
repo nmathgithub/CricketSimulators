@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T20 WC 2026 — Super 8s Group 1 Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --card: #12121a;
+    --border: #1e1e2e;
+    --accent: #f97316;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --team-on-accent: #0a0a0f; /* updated per team in JS */
+  }
+
+  /* Team colors */
+  --c-india: #FF9933;
+  --c-sa: #007A4D;
+  --c-wi: #7B0041;
+  --c-zim: #006400;
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg) !important;
+  }
+
+  body {
+    background: var(--bg) !important;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, var(--team-glow, rgba(249,115,22,0.10)), transparent) !important;
+    transition: background-image 0.4s;
+  }
+
+  /* Override any Divi/WordPress wrapper backgrounds */
+  #page-container, #main-content, .container, .et_pb_post_content,
+  .entry-content, #content-area, .et-l, #left-area {
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  header { text-align: center; margin-bottom: 2rem; }
+
+  .tag {
+    display: inline-block;
+    background: var(--team-accent, var(--accent));
+    color: var(--team-on-accent, #fff);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    padding: 0.25rem 0.85rem;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    transition: background 0.3s;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    line-height: 1;
+    color: #fff;
+  }
+
+  .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; font-family: 'DM Mono', monospace; }
+
+  /* Team Selector */
+  .team-selector {
+    max-width: 720px;
+    margin: 0 auto 1.75rem;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+  }
+
+  .team-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.75rem 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .team-btn .flag { font-size: 1.3rem; display: block; margin-bottom: 0.3rem; }
+  .team-btn:hover { border-color: var(--text); color: var(--text); }
+
+  .team-btn.active-india  { background: rgba(255,153,51,0.12); border-color: #FF9933; color: #FF9933; }
+  .team-btn.active-sa     { background: rgba(0,122,77,0.12);   border-color: #00b87a; color: #00b87a; }
+  .team-btn.active-wi     { background: rgba(123,0,65,0.15);   border-color: #d4006e; color: #d4006e; }
+  .team-btn.active-zim    { background: rgba(255,215,0,0.12);  border-color: #FFD700; color: #FFD700; }
+
+  /* Tabs */
+  .tabs {
+    max-width: 720px;
+    margin: 0 auto 1.75rem;
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.7rem 1.25rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active { color: var(--team-accent, var(--accent)); border-bottom-color: var(--team-accent, var(--accent)); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .tab-panel { display: none; max-width: 720px; margin: 0 auto; }
+  .tab-panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 1.4rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--team-accent, var(--accent)), transparent);
+    transition: background 0.3s;
+  }
+
+  .card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+    text-transform: uppercase;
+  }
+
+  /* Match Steps */
+  .match-step { margin-bottom: 1.25rem; transition: opacity 0.3s; }
+  .match-step.locked { opacity: 0.35; pointer-events: none; }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.25rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--team-accent, var(--accent));
+    cursor: pointer;
+    transition: border-color 0.3s;
+  }
+
+  .match-step.locked .step-header  { border-left-color: var(--border); cursor: default; }
+  .match-step.completed .step-header { border-left-color: var(--green); }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--team-accent, var(--accent));
+    min-width: 26px;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  .match-step.locked .step-num    { color: var(--muted); }
+  .match-step.completed .step-num { color: var(--green); }
+
+  .step-info { flex: 1; }
+  .step-title    { font-size: 0.88rem; font-weight: 600; }
+  .step-subtitle { font-size: 0.7rem; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 0.2rem; }
+
+  .step-status {
+    font-size: 0.62rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .match-step.active .step-status   { border-color: var(--team-accent, var(--accent)); color: var(--team-accent, var(--accent)); }
+  .match-step.completed .step-status { border-color: var(--green); color: var(--green); }
+
+  .step-body {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 1.25rem;
+    display: none;
+  }
+
+  .match-step.active .step-body { display: block; }
+
+  /* Inputs */
+  .input-group { margin-bottom: 1rem; }
+
+  label {
+    display: block;
+    font-size: 0.67rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    padding: 0.55rem 0.75rem;
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+    border-radius: 0;
+  }
+
+  input:focus { border-color: var(--team-accent, var(--accent)); }
+  input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+  /* Pre-fill hint */
+  .prefill-hint {
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+    line-height: 1.5;
+  }
+
+  .prefill-hint span { color: var(--text); }
+
+  /* Toggle */
+  .toggle-wrap { display: flex; background: var(--bg); border: 1px solid var(--border); margin-bottom: 1.25rem; }
+  .toggle-btn { flex: 1; padding: 0.5rem; background: transparent; border: none; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.68rem; cursor: pointer; transition: all 0.15s; letter-spacing: 0.05em; text-transform: uppercase; }
+  .toggle-btn.active { background: var(--team-accent, var(--accent)); color: var(--team-on-accent, #fff); font-weight: 600; }
+
+  /* Section label */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 1.25rem 0 0.75rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Buttons */
+  .btn {
+    width: 100%;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+    padding: 0.7rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-top: 0.25rem;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--team-accent, var(--accent)); color: #fff; transition: background 0.3s; }
+  .btn-ghost   { background: var(--border); color: var(--text); }
+
+  /* Inline result */
+  .inline-result { margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); background: rgba(255,255,255,0.02); display: none; }
+  .inline-result.show { display: block; }
+
+  .verdict { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.04em; margin-bottom: 0.4rem; }
+  .verdict.qualify { color: var(--green); }
+  .verdict.danger  { color: var(--yellow); }
+  .verdict.out     { color: var(--red); }
+
+  .verdict-text { font-size: 0.8rem; color: var(--muted); line-height: 1.65; }
+  .verdict-text strong { color: var(--text); }
+
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    background: #000;
+    border: 1px solid #333;
+    color: #fff;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.05em;
+    padding: 0.4rem 0.85rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: opacity 0.2s;
+  }
+
+  .share-btn:hover { opacity: 0.8; }
+  .share-btn svg { width: 12px; height: 12px; fill: currentColor; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 0.77rem; }
+  th { color: var(--muted); font-weight: 500; padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.65rem; letter-spacing: 0.04em; }
+  td { padding: 0.6rem 0.6rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+
+  .active-team-row td { background: rgba(255,255,255,0.04); font-weight: 600; }
+
+  .nrr-pos { color: var(--green); }
+  .nrr-neg { color: var(--red); }
+  .pts-cell { font-weight: 600; color: #fff; }
+
+  .pos-num { display: inline-block; width: 20px; height: 20px; background: var(--border); text-align: center; line-height: 20px; font-size: 0.65rem; color: var(--muted); }
+
+  .badge { font-size: 0.58rem; padding: 0.15rem 0.4rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .badge.q { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge.e { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge.d { background: rgba(234,179,8,0.15); color: var(--yellow); }
+
+  /* Per-match NRR breakdown */
+  .match-math { margin-top:1rem; padding:0.9rem 1rem; background:rgba(255,255,255,0.03); border:1px solid var(--border); font-family:'DM Mono',monospace; font-size:0.68rem; }
+  .mm-title { font-family:'Bebas Neue',sans-serif; font-size:0.85rem; letter-spacing:0.08em; color:var(--muted); margin-bottom:0.65rem; text-transform:uppercase; }
+  .mm-row { display:flex; gap:0.75rem; align-items:baseline; padding:0.3rem 0; border-bottom:1px solid rgba(255,255,255,0.04); flex-wrap:wrap; }
+  .mm-row:last-of-type { border-bottom:none; }
+  .mm-match { color:var(--muted); min-width:100px; flex-shrink:0; }
+  .mm-scores { flex:1; color:var(--text); min-width:180px; }
+  .mm-nrr { font-weight:600; flex-shrink:0; }
+  .mm-divider { height:1px; background:var(--border); margin:0.5rem 0; }
+  .mm-formula { color:var(--muted); line-height:1.8; padding-top:0.2rem; }
+  .mm-formula strong { color:var(--text); }
+
+  /* Scrollable table */
+  .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .table-scroll table { min-width:500px; }
+
+  /* Math accordion */
+  .math-wrap { max-width:720px; margin:1.5rem auto 0; }
+  .math-toggle {
+    width:100%; display:flex; justify-content:space-between; align-items:center;
+    background:var(--card); border:1px solid var(--border); color:var(--muted);
+    font-family:'DM Mono',monospace; font-size:0.7rem; letter-spacing:0.08em;
+    text-transform:uppercase; padding:0.9rem 1.25rem; cursor:pointer; transition:all 0.2s;
+  }
+  .math-toggle:hover { border-color:var(--text); color:var(--text); }
+  .math-toggle .arr { transition:transform 0.25s; display:inline-block; }
+  .math-toggle.open { border-color:var(--team-accent,var(--accent)); color:var(--text); }
+  .math-toggle.open .arr { transform:rotate(180deg); }
+  .math-body {
+    background:var(--card); border:1px solid var(--border); border-top:none;
+    padding:1.5rem; display:none; font-size:0.8rem; line-height:1.85; color:var(--muted);
+  }
+  .math-body.open { display:block; }
+  .math-body h4 {
+    font-family:'Bebas Neue',sans-serif; letter-spacing:0.08em; font-size:1rem;
+    color:var(--team-accent,var(--accent)); margin:1.25rem 0 0.35rem;
+  }
+  .math-body h4:first-child { margin-top:0; }
+  .math-formula {
+    font-family:'DM Mono',monospace; font-size:0.72rem; background:rgba(255,255,255,0.05);
+    border-left:3px solid var(--team-accent,var(--accent)); padding:0.65rem 1rem;
+    margin:0.5rem 0; color:var(--text); line-height:1.9;
+  }
+
+  /* Share bar */
+  .share-wrap { max-width:720px; margin:1.5rem auto 0; }
+  .share-label { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:0.08em; color:var(--muted); text-transform:uppercase; margin-bottom:0.75rem; }
+  .share-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0.65rem; }
+  .sp-btn {
+    display:flex; flex-direction:column; align-items:center; gap:0.45rem;
+    background:var(--card); border:1px solid var(--border); color:var(--muted);
+    font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.06em;
+    text-transform:uppercase; padding:0.9rem 0.5rem; cursor:pointer; transition:all 0.2s;
+  }
+  .sp-btn:hover { border-color:var(--team-accent,var(--accent)); color:var(--text); }
+  .sp-btn svg { width:18px; height:18px; fill:currentColor; flex-shrink:0; }
+  .sp-btn.copied { border-color:var(--green) !important; color:var(--green) !important; }
+
+
+  .disclaimer {
+    max-width: 720px;
+    margin: 2rem auto 0;
+    text-align: center;
+    font-size: 0.64rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    line-height: 1.7;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .bcd { text-align: center; margin-top: 0.75rem; font-family: 'DM Mono', monospace; font-size: 0.58rem; color: rgba(100,116,139,0.3); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  /* Sim bars */
+  .sim-row { display:flex; align-items:center; gap:0.75rem; padding:0.65rem 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .sim-row:last-child { border-bottom:none; }
+  .sim-row-active { background:rgba(255,255,255,0.03); margin:0 -1.4rem; padding:0.65rem 1.4rem; }
+  .sim-flag { font-size:1.1rem; width:24px; text-align:center; flex-shrink:0; }
+  .sim-name { font-family:'DM Mono',monospace; font-size:0.68rem; width:90px; flex-shrink:0; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); }
+  .sim-bar-wrap { flex:1; height:5px; background:var(--border); }
+  .sim-bar { height:100%; transition:width 0.9s cubic-bezier(.4,0,.2,1); }
+  .sim-pct { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; width:56px; text-align:right; flex-shrink:0; line-height:1; }
+  .sim-note { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); margin-bottom:1.25rem; line-height:1.65; }
+  .path-row { display:flex; align-items:center; gap:0.75rem; padding:0.65rem 0; border-bottom:1px solid rgba(255,255,255,0.04); font-family:'DM Mono',monospace; font-size:0.72rem; }
+  .path-row:last-child { border-bottom:none; }
+  .path-label { flex:1; line-height:1.6; }
+  .path-badges { display:flex; gap:0.35rem; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+  .pbadge { font-size:0.58rem; padding:0.15rem 0.45rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; }
+  .pbadge.safe { background:rgba(34,197,94,0.15); color:var(--green); }
+  .pbadge.nrr  { background:rgba(234,179,8,0.15);  color:var(--yellow); }
+  .pbadge.out  { background:rgba(239,68,68,0.15);  color:var(--red); }
+  .home-nav { max-width:720px; margin:0 auto 1.25rem; text-align:left; }
+  .home-link {
+    display:inline-flex; align-items:center; gap:0.45rem;
+    font-family:'DM Mono',monospace; font-size:0.78rem; letter-spacing:0.06em;
+    text-transform:uppercase; color:var(--accent); text-decoration:none; transition:opacity 0.2s;
+  }
+  .home-link:hover { opacity:0.75; }
+  .home-link svg { width:15px; height:15px; fill:currentColor; }
+
+  .powered-by {
+    max-width:720px; margin:1.5rem auto 0; text-align:center;
+    font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted);
+    display:flex; align-items:center; justify-content:center; gap:0.6rem;
+    padding-top:1.25rem; border-top:1px solid var(--border);
+  }
+  .powered-by .bcd-logo {
+    font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:0.1em;
+    color:var(--accent); text-shadow:0 0 12px rgba(249,115,22,0.4);
+  }
+
+  @media (max-width: 500px) {
+    .team-selector { grid-template-columns: repeat(2, 1fr); }
+    .row-2 { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── Light mode ── */
+  [data-theme="light"] {
+    --bg:    #f5f2ee;
+    --card:  #ffffff;
+    --border:#dde1e9;
+    --text:  #1e293b;
+    --muted: #94a3b8;
+  }
+  [data-theme="light"] h1 { color: #0f172a; }
+  [data-theme="light"] td { border-bottom: 1px solid rgba(0,0,0,0.07); }
+  [data-theme="light"] .active-team-row td { background: rgba(0,0,0,0.04); }
+  [data-theme="light"] .inline-result  { background: rgba(0,0,0,0.03); }
+  [data-theme="light"] .prefill-hint   { background: rgba(0,0,0,0.04); }
+  [data-theme="light"] .match-math     { background: rgba(0,0,0,0.03); }
+  [data-theme="light"] .math-formula   { background: rgba(0,0,0,0.05); }
+  [data-theme="light"] .sim-row-active { background: rgba(0,0,0,0.04); }
+  [data-theme="light"] .share-btn      { background: #e8ecf1; border-color: #c8d0da; color: #334155; }
+  [data-theme="light"] .sp-btn         { background: var(--card); }
+  [data-theme="light"] .mm-scores      { color: var(--text); }
+
+  /* ── Nav layout ── */
+  .home-nav { display: flex; justify-content: space-between; align-items: center; }
+
+  /* ── Theme toggle ── */
+  .theme-toggle {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .theme-toggle:hover { border-color: var(--text); color: var(--text); }
+
+  /* ── BCD header ── */
+  .bcd-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+    opacity: 0.85;
+  }
+</style>
+</head>
+<body>
+
+<nav class="home-nav">
+  <a href="https://brokencricketdreams.com" class="home-link">
+    <svg viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+    Home
+  </a>
+  <button class="theme-toggle" onclick="toggleTheme()" id="theme-toggle-btn">
+    <span id="theme-icon">☀️</span> Light mode
+  </button>
+</nav>
+
+<header>
+  <div class="bcd-header">🏏 Broken Cricket Dreams</div>
+  <div class="tag">T20 World Cup 2026 — Super 8s Group 1</div>
+  <h1 id="main-title">Group 1 Qualification<br>Simulator</h1>
+  <p class="subtitle">Select your team · simulate all 3 matches · see who qualifies</p>
+</header>
+
+<!-- Team Selector -->
+<div class="team-selector">
+  <button class="team-btn active-india" onclick="selectTeam('india')" id="tbtn-india">
+    <span class="flag">🇮🇳</span>India
+  </button>
+  <button class="team-btn" onclick="selectTeam('sa')" id="tbtn-sa">
+    <span class="flag">🇿🇦</span>South Africa
+  </button>
+  <button class="team-btn" onclick="selectTeam('wi')" id="tbtn-wi">
+    <span class="flag">🏝️</span>West Indies
+  </button>
+  <button class="team-btn" onclick="selectTeam('zim')" id="tbtn-zim">
+    <span class="flag">🇿🇼</span>Zimbabwe
+  </button>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('sim', this)">🏏 Simulator</button>
+  <button class="tab-btn" onclick="showTab('standings', this)">📋 Standings</button>
+  <button class="tab-btn" onclick="showTab('chances', this)">📊 % Chances</button>
+</div>
+
+<!-- ===== SIMULATOR TAB ===== -->
+<div class="tab-panel active" id="tab-sim">
+
+  <!-- M1 — completed -->
+  <div class="match-step completed" id="step-m1">
+    <div class="step-header" onclick="toggleStep('m1')">
+      <div class="step-num">✓</div>
+      <div class="step-info">
+        <div class="step-title" id="m1-title">Match 1</div>
+        <div class="step-subtitle" id="m1-subtitle">Loading...</div>
+      </div>
+      <div class="step-status">Done</div>
+    </div>
+    <div class="step-body" id="body-m1" style="display:none;">
+      <p id="m1-detail" style="font-size:0.8rem;color:var(--muted);line-height:1.65;"></p>
+    </div>
+  </div>
+
+  <!-- M2 -->
+  <div class="match-step active" id="step-m2">
+    <div class="step-header" onclick="toggleStep('m2')">
+      <div class="step-num">02</div>
+      <div class="step-info">
+        <div class="step-title" id="m2-title">Match 2</div>
+        <div class="step-subtitle">Enter the result to unlock Match 3</div>
+      </div>
+      <div class="step-status">Active</div>
+    </div>
+    <div class="step-body" id="body-m2">
+      <div class="prefill-hint" id="m2-hint"></div>
+
+      <div class="toggle-wrap" id="m2-toggle">
+        <button class="toggle-btn active" id="m2-btn-first" onclick="setMode('m2','first')">🏏 <span id="m2-bat-label">Team A</span> Bat First</button>
+        <button class="toggle-btn" id="m2-btn-second" onclick="setMode('m2','second')">🎯 <span id="m2-chase-label">Team A</span> Chase</button>
+      </div>
+
+      <div id="m2-first">
+        <div class="row-2">
+          <div class="input-group"><label id="m2-team1-label-a">Team A</label><input type="number" id="m2-t1-r" min="0" max="400"></div>
+          <div class="input-group"><label>Overs</label><input type="number" id="m2-t1-o" min="1" max="20" step="0.1"></div>
+        </div>
+        <div class="row-2">
+          <div class="input-group"><label id="m2-team2-label-a">Team B</label><input type="number" id="m2-t2-r" min="0" max="400"></div>
+          <div class="input-group"><label>Overs</label><input type="number" id="m2-t2-o" min="1" max="20" step="0.1"></div>
+        </div>
+      </div>
+
+      <div id="m2-second" style="display:none">
+        <div class="row-2">
+          <div class="input-group"><label id="m2-team2-label-b">Team B</label><input type="number" id="m2-t2-r2" min="0" max="400"></div>
+          <div class="input-group"><label>Overs</label><input type="number" id="m2-t2-o2" min="1" max="20" step="0.1"></div>
+        </div>
+        <div class="row-2">
+          <div class="input-group"><label id="m2-team1-label-b">Team A</label><input type="number" id="m2-t1-r2" min="0" max="400"></div>
+          <div class="input-group"><label>Overs Used</label><input type="number" id="m2-t1-o2" min="1" max="20" step="0.1"></div>
+        </div>
+      </div>
+
+      <div class="section-label" id="m2-concurrent-label">Concurrent Match Result (affects NRR)</div>
+      <div class="prefill-hint" id="m2-concurrent-hint"></div>
+      <div class="row-2">
+        <div class="input-group">
+          <label id="m2-c1-label">Team C</label>
+          <div class="row-2" style="gap:0.5rem">
+            <input type="number" id="m2-c1-r" placeholder="runs" min="0" max="400">
+            <input type="number" id="m2-c1-o" placeholder="ov" min="1" max="20" step="0.1">
+          </div>
+        </div>
+        <div class="input-group">
+          <label id="m2-c2-label">Team D</label>
+          <div class="row-2" style="gap:0.5rem">
+            <input type="number" id="m2-c2-r" placeholder="runs" min="0" max="400">
+            <input type="number" id="m2-c2-o" placeholder="ov" min="1" max="20" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitMatch(2)">Submit Match 2 →</button>
+
+      <div class="inline-result" id="result-m2">
+        <div class="verdict" id="verdict-m2"></div>
+        <div class="verdict-text" id="detail-m2"></div>
+        <div id="math-m2"></div>
+        <button class="share-btn" onclick="shareResult(2)">
+          <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.741l7.73-8.835L1.254 2.25H8.08l4.258 5.625L18.244 2.25z"/></svg>
+          Share on X
+        </button>
+        <button class="btn btn-ghost" id="btn-m3-unlock" style="display:none;margin-top:0.75rem;" onclick="proceedToMatch3()">Continue to Match 3 ↓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- M3 -->
+  <div class="match-step locked" id="step-m3">
+    <div class="step-header">
+      <div class="step-num">03</div>
+      <div class="step-info">
+        <div class="step-title" id="m3-title">Match 3</div>
+        <div class="step-subtitle">Unlocks after Match 2</div>
+      </div>
+      <div class="step-status">Locked</div>
+    </div>
+    <div class="step-body" id="body-m3">
+      <div class="prefill-hint" id="m3-hint"></div>
+
+      <div class="toggle-wrap">
+        <button class="toggle-btn active" id="m3-btn-first" onclick="setMode('m3','first')">🏏 <span id="m3-bat-label">Team A</span> Bat First</button>
+        <button class="toggle-btn" id="m3-btn-second" onclick="setMode('m3','second')">🎯 <span id="m3-chase-label">Team A</span> Chase</button>
+      </div>
+
+      <div id="m3-first">
+        <div class="row-2">
+          <div class="input-group"><label id="m3-team1-label-a">Team A</label><input type="number" id="m3-t1-r" min="0" max="400"></div>
+          <div class="input-group"><label>Overs</label><input type="number" id="m3-t1-o" min="1" max="20" step="0.1"></div>
+        </div>
+        <div class="row-2">
+          <div class="input-group"><label id="m3-team2-label-a">Team B</label><input type="number" id="m3-t2-r" min="0" max="400"></div>
+          <div class="input-group"><label>Overs</label><input type="number" id="m3-t2-o" min="1" max="20" step="0.1"></div>
+        </div>
+      </div>
+
+      <div id="m3-second" style="display:none">
+        <div class="row-2">
+          <div class="input-group"><label id="m3-team2-label-b">Team B</label><input type="number" id="m3-t2-r2" min="0" max="400"></div>
+          <div class="input-group"><label>Overs</label><input type="number" id="m3-t2-o2" min="1" max="20" step="0.1"></div>
+        </div>
+        <div class="row-2">
+          <div class="input-group"><label id="m3-team1-label-b">Team A</label><input type="number" id="m3-t1-r2" min="0" max="400"></div>
+          <div class="input-group"><label>Overs Used</label><input type="number" id="m3-t1-o2" min="1" max="20" step="0.1"></div>
+        </div>
+      </div>
+
+      <div class="section-label" id="m3-concurrent-label">Concurrent Match Result (affects NRR)</div>
+      <div class="prefill-hint" id="m3-concurrent-hint"></div>
+      <div class="row-2">
+        <div class="input-group">
+          <label id="m3-c1-label">Team C</label>
+          <div class="row-2" style="gap:0.5rem">
+            <input type="number" id="m3-c1-r" placeholder="runs" min="0" max="400">
+            <input type="number" id="m3-c1-o" placeholder="ov" min="1" max="20" step="0.1">
+          </div>
+        </div>
+        <div class="input-group">
+          <label id="m3-c2-label">Team D</label>
+          <div class="row-2" style="gap:0.5rem">
+            <input type="number" id="m3-c2-r" placeholder="runs" min="0" max="400">
+            <input type="number" id="m3-c2-o" placeholder="ov" min="1" max="20" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitMatch(3)">Submit Final Result →</button>
+
+      <div class="inline-result" id="result-m3">
+        <div class="verdict" id="verdict-m3"></div>
+        <div class="verdict-text" id="detail-m3"></div>
+        <div id="math-m3"></div>
+        <button class="share-btn" onclick="shareResult(3)">
+          <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.741l7.73-8.835L1.254 2.25H8.08l4.258 5.625L18.244 2.25z"/></svg>
+          Share on X
+        </button>
+      </div>
+
+      <div id="final-table-wrap" style="display:none;margin-top:1.5rem;">
+        <div class="section-label">Final Group 1 Table <span style="font-size:0.55rem;margin-left:0.5rem;color:var(--muted);letter-spacing:0.05em;">▾ tap any row for NRR breakdown</span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>#</th><th>Team</th><th>P</th><th>Pts</th><th>NRR</th><th>Runs For</th><th>Runs Against</th><th>Status</th></tr></thead>
+            <tbody id="final-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-ghost" onclick="resetAll()" style="margin-top:0.25rem;font-size:0.85rem;">↺ Reset</button>
+</div>
+
+<!-- ===== STANDINGS TAB ===== -->
+<div class="tab-panel" id="tab-standings">
+  <div class="card">
+    <div class="card-title">Standings — After Matchday 1</div>
+    <table>
+      <thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th><th>For</th><th>Against</th></tr></thead>
+      <tbody id="standings-tbody">
+        <tr id="str-wi"><td><span class="pos-num">1</span></td><td>🏝️ West Indies</td><td>1</td><td>1</td><td>0</td><td class="pts-cell">2</td><td class="nrr-pos">+5.350</td><td>254/20</td><td>147/20</td></tr>
+        <tr id="str-sa"><td><span class="pos-num">2</span></td><td>🇿🇦 South Africa</td><td>1</td><td>1</td><td>0</td><td class="pts-cell">2</td><td class="nrr-pos">+3.800</td><td>187/20</td><td>111/20</td></tr>
+        <tr id="str-ind"><td><span class="pos-num">3</span></td><td>🇮🇳 India</td><td>1</td><td>0</td><td>1</td><td class="pts-cell">0</td><td class="nrr-neg">−3.800</td><td>111/20</td><td>187/20</td></tr>
+        <tr id="str-zim"><td><span class="pos-num">4</span></td><td>🇿🇼 Zimbabwe</td><td>1</td><td>0</td><td>1</td><td class="pts-cell">0</td><td class="nrr-neg">−5.350</td><td>147/20</td><td>254/20</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Remaining Fixtures</div>
+    <table>
+      <thead><tr><th>MD</th><th>Match</th></tr></thead>
+      <tbody>
+        <tr><td>2</td><td>🇮🇳 India vs 🇿🇼 Zimbabwe</td></tr>
+        <tr><td>2</td><td>🇿🇦 South Africa vs 🏝️ West Indies</td></tr>
+        <tr><td>3</td><td>🇮🇳 India vs 🏝️ West Indies</td></tr>
+        <tr><td>3</td><td>🇿🇦 South Africa vs 🇿🇼 Zimbabwe</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== CHANCES TAB ===== -->
+<div class="tab-panel" id="tab-chances">
+  <div class="card">
+    <div class="card-title">Qualification Probability</div>
+    <p class="sim-note">10,000 simulated outcomes · each match is 50/50 · when teams are level on points, net run rate decides who qualifies</p>
+    <div id="chances-bars">
+      <p style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--muted);padding:0.5rem 0;">Click the tab to auto-run simulation.</p>
+    </div>
+    <button class="btn btn-ghost" onclick="runAndDisplay()" style="margin-top:1rem;font-size:0.8rem;">↺ Re-simulate</button>
+  </div>
+  <div class="card">
+    <div class="card-title" id="path-title">India's Path to Qualification</div>
+    <p class="sim-note">Shows all win/loss combinations for your team's 2 remaining matches, and how many of the 4 possible opponent results lead to qualifying, needing NRR, or going out</p>
+    <div id="path-scenarios"></div>
+  </div>
+</div>
+
+<div class="disclaimer">
+  NRR = (Runs scored ÷ Overs faced) − (Runs conceded ÷ Overs bowled) · Cumulative across all matches played<br>
+  Teams bowled out count as full 20 overs · Fan analysis tool
+</div>
+<div class="powered-by">
+  <span>Powered by</span>
+  <a href="https://brokencricketdreams.com" class="bcd-logo" style="text-decoration:none;">Broken Cricket Dreams</a>
+  <span>· Cricket Blog</span>
+  <a href="https://brokencricketdreams.com" style="color:var(--accent);text-decoration:none;margin-left:0.25rem;">brokencricketdreams.com</a>
+</div>
+
+<!-- Article links -->
+<div style="max-width:720px;margin:1.5rem auto 0;">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;margin-bottom:0.75rem;">From the Blog</div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.65rem;">
+    <a href="https://brokencricketdreams.com/2024/08/06/ranking-the-top-60-greatest-indian-cricketers-of-all-time-after-the-2024-t20-world-cup-victory-mens/" style="display:block;background:var(--card);border:1px solid var(--border);padding:1rem;text-decoration:none;transition:border-color 0.2s;" onmouseover="this.style.borderColor='#FF9933'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-size:1.1rem;margin-bottom:0.4rem;">🇮🇳</div>
+      <div style="font-family:'DM Sans',sans-serif;font-size:0.8rem;font-weight:600;color:var(--text);line-height:1.4;">Greatest Indian Cricketers of All Time</div>
+    </a>
+    <a href="https://brokencricketdreams.com/2024/02/17/top-51-greatest-south-african-cricketers-of-all-time-updated-2024-list-of-the-best-south-african-cricket-players-a-complete-guide/" style="display:block;background:var(--card);border:1px solid var(--border);padding:1rem;text-decoration:none;transition:border-color 0.2s;" onmouseover="this.style.borderColor='#00b87a'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-size:1.1rem;margin-bottom:0.4rem;">🇿🇦</div>
+      <div style="font-family:'DM Sans',sans-serif;font-size:0.8rem;font-weight:600;color:var(--text);line-height:1.4;">Greatest South African Cricketers of All Time</div>
+    </a>
+    <a href="https://brokencricketdreams.com/2023/08/25/top-50-greatest-west-indies-cricketers-of-all-time-the-complete-list-2023/" style="display:block;background:var(--card);border:1px solid var(--border);padding:1rem;text-decoration:none;transition:border-color 0.2s;" onmouseover="this.style.borderColor='#d4006e'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-size:1.1rem;margin-bottom:0.4rem;">🏝️</div>
+      <div style="font-family:'DM Sans',sans-serif;font-size:0.8rem;font-weight:600;color:var(--text);line-height:1.4;">Greatest West Indian Cricketers of All Time</div>
+    </a>
+    <a href="https://brokencricketdreams.com/2025/05/23/the-economics-behind-zimbabwes-2025-test-cricket-revival-how-a-19m-deficit-turned-into-an-11-test-comeback/" style="display:block;background:var(--card);border:1px solid var(--border);padding:1rem;text-decoration:none;transition:border-color 0.2s;" onmouseover="this.style.borderColor='#FFD700'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="font-size:1.1rem;margin-bottom:0.4rem;">🇿🇼</div>
+      <div style="font-family:'DM Sans',sans-serif;font-size:0.8rem;font-weight:600;color:var(--text);line-height:1.4;">The Economics Behind Zimbabwe's 2025 Test Cricket Revival</div>
+    </a>
+  </div>
+</div>
+
+<!-- How the math works -->
+<div class="math-wrap">
+  <button class="math-toggle" id="math-btn" onclick="toggleMath()">
+    <span>📐 How the math works</span>
+    <span class="arr">▼</span>
+  </button>
+  <div class="math-body" id="math-body">
+    <h4>Points System</h4>
+    <p>Every match in the Super 8s is worth 2 points for a win and 0 for a loss. Each team plays 3 matches — maximum 6 points. Top 2 teams from Group 1 advance to the Semi-Finals.</p>
+
+    <h4>Net Run Rate (NRR)</h4>
+    <p>NRR is the tiebreaker when two teams finish level on points. It's calculated cumulatively across all matches a team has played:</p>
+    <div class="math-formula">NRR = (Total runs scored ÷ Total overs faced) − (Total runs conceded ÷ Total overs bowled)</div>
+    <p>A team that is bowled out before 20 overs still has the full 20 overs counted against them — this is why a big defeat can be so devastating to NRR.</p>
+
+    <h4>Chasing Scores</h4>
+    <p>When chasing, a team stops the moment they reach the target. The maximum possible overshoot is 5 runs — hitting a six off the very last ball when needing just one. This simulator enforces that cap.</p>
+
+    <h4>% Chances (Simulation)</h4>
+    <p>We run 10,000 scenarios where each remaining match is treated as a 50/50 coin flip. For each scenario, realistic random scores are generated, NRR is calculated for all 4 teams, and we record who finishes in the top 2. The percentage shown is how often each team qualified across those 10,000 scenarios.</p>
+
+    <h4>Path to Qualification</h4>
+    <p>The path table enumerates all 4 combinations of your team's 2 remaining results (win or lose each match). For each combination, it checks all 4 possible opponent result combinations and tells you how many lead to: ✓ Safe (qualify on points alone), ~ NRR (level on points — NRR decides), or ✗ Out.</p>
+  </div>
+</div>
+
+<!-- Share -->
+<div class="share-wrap">
+  <div class="share-label">Share this Simulator</div>
+  <div class="share-grid">
+    <button class="sp-btn" onclick="shareTo('twitter')">
+      <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.741l7.73-8.835L1.254 2.25H8.08l4.258 5.625L18.244 2.25z"/></svg>
+      Twitter / X
+    </button>
+    <button class="sp-btn" onclick="shareTo('facebook')">
+      <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+      Facebook
+    </button>
+    <button class="sp-btn" onclick="shareTo('whatsapp')">
+      <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      WhatsApp
+    </button>
+    <button class="sp-btn" id="copy-btn" onclick="shareTo('copy')">
+      <svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+      Copy Link
+    </button>
+  </div>
+</div>
+
+
+<script>
+// ============================================================
+// BASE STATE
+// ============================================================
+const BASE = {
+  india: { name:'India',        flag:'🇮🇳', p:1, w:0, l:1, pts:0, rf:111, of:20, ra:187, oa:20 },
+  sa:    { name:'South Africa', flag:'🇿🇦', p:1, w:1, l:0, pts:2, rf:187, of:20, ra:111, oa:20 },
+  wi:    { name:'West Indies',  flag:'🏝️', p:1, w:1, l:0, pts:2, rf:254, of:20, ra:147, oa:20 },
+  zim:   { name:'Zimbabwe',     flag:'🇿🇼', p:1, w:0, l:1, pts:0, rf:147, of:20, ra:254, oa:20 },
+};
+
+// Per-team fixtures — each team sees their own match as the main match
+// MD2: India vs Zimbabwe | SA vs WI
+// MD3: India vs WI       | SA vs Zimbabwe
+const TEAM_FIXTURES = {
+  india: {
+    m2: { A: 'india', B: 'zim',   C: 'sa',    D: 'wi'  },
+    m3: { A: 'india', B: 'wi',    C: 'sa',    D: 'zim' },
+  },
+  sa: {
+    m2: { A: 'sa',    B: 'wi',    C: 'india', D: 'zim' },
+    m3: { A: 'sa',    B: 'zim',   C: 'india', D: 'wi'  },
+  },
+  wi: {
+    m2: { A: 'wi',    B: 'sa',    C: 'india', D: 'zim' },
+    m3: { A: 'wi',    B: 'india', C: 'sa',    D: 'zim' },
+  },
+  zim: {
+    m2: { A: 'zim',   B: 'india', C: 'sa',    D: 'wi'  },
+    m3: { A: 'zim',   B: 'sa',    C: 'india', D: 'wi'  },
+  },
+};
+
+// Team config
+const TEAM_CONFIG = {
+  india: {
+    accent: '#FF9933', glow: 'rgba(255,153,51,0.10)',
+    m1Title: 'Match 1 — India vs South Africa',
+    m1Sub:   'South Africa won by 76 runs · SA 187/7 (20) · IND 111 ao (20)',
+    m1Detail: 'South Africa posted 187/7 and bowled India out for 111. India\'s NRR fell to <strong style="color:var(--red)">−3.800</strong>. A mountain to climb.',
+  },
+  sa: {
+    accent: '#00b87a', glow: 'rgba(0,184,122,0.08)',
+    m1Title: 'Match 1 — South Africa vs India',
+    m1Sub:   'South Africa won by 76 runs · SA 187/7 (20) · IND 111 ao (20)',
+    m1Detail: 'South Africa won convincingly, posting 187/7 and bowling India out for 111. SA sit 2nd on NRR behind West Indies. <strong style="color:var(--green)">+3.800 NRR</strong>.',
+  },
+  wi: {
+    accent: '#d4006e', glow: 'rgba(212,0,110,0.08)',
+    m1Title: 'Match 1 — West Indies vs Zimbabwe',
+    m1Sub:   'West Indies won by 107 runs · WI 254/6 (20) · ZIM 147 ao (20)',
+    m1Detail: 'West Indies put in a dominant performance, posting 254/6 and bowling Zimbabwe out for 147. WI lead the group with <strong style="color:var(--green)">+5.350 NRR</strong>.',
+  },
+  zim: {
+    accent: '#FFD700', glow: 'rgba(255,215,0,0.08)',
+    m1Title: 'Match 1 — Zimbabwe vs West Indies',
+    m1Sub:   'West Indies won by 107 runs · WI 254/6 (20) · ZIM 147 ao (20)',
+    m1Detail: 'Zimbabwe were bowled out for 147 chasing 255. They sit bottom with <strong style="color:var(--red)">−5.350 NRR</strong> and face India next.',
+  },
+};
+
+// Pre-fill scenarios (typical / plausible scores for fan exploration)
+const PREFILL = {
+  m2: {
+    india: { t1r:175, t1o:20, t2r:130, t2o:20, cr:165, co:20, dr:155, dro:20 },
+    sa:    { t1r:170, t1o:20, t2r:140, t2o:20, cr:170, co:20, dr:130, dro:20 },
+    wi:    { t1r:180, t1o:20, t2r:150, t2o:20, cr:165, co:20, dr:145, dro:20 },
+    zim:   { t1r:155, t1o:20, t2r:175, t2o:20, cr:165, co:20, dr:155, dro:20 },
+  },
+  m3: {
+    india: { t1r:170, t1o:20, t2r:145, t2o:20, cr:160, co:20, dr:130, dro:20 },
+    sa:    { t1r:175, t1o:20, t2r:155, t2o:20, cr:160, co:20, dr:140, dro:20 },
+    wi:    { t1r:165, t1o:20, t2r:160, t2o:20, cr:160, co:20, dr:135, dro:20 },
+    zim:   { t1r:150, t1o:20, t2r:170, t2o:20, cr:160, co:20, dr:145, dro:20 },
+  },
+};
+
+let currentTeam = 'india';
+let m2mode = 'first', m3mode = 'first';
+let stateAfterM2 = null;
+let m2result = null, m3result = null;
+
+// ============================================================
+// UTILS
+// ============================================================
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+function parseOvers(v) {
+  if (v === '' || v === null || v === undefined || isNaN(parseFloat(v))) return 20;
+  const s = String(v), parts = s.split('.');
+  return (parseInt(parts[0]) || 0) + ((parseInt(parts[1]) || 0) / 6);
+}
+
+function calcNRR(rf, of, ra, oa) {
+  if (!of || !oa) return 0;
+  return (rf / of) - (ra / oa);
+}
+
+function fmtNRR(n) { return (n >= 0 ? '+' : '') + n.toFixed(3); }
+
+function fmtOvDisplay(ov) {
+  if (!ov || ov === 20) return '20';
+  const whole = Math.floor(ov);
+  const balls = Math.round((ov - whole) * 6);
+  return balls > 0 ? `${whole}.${balls}` : `${whole}`;
+}
+
+function buildSortedTable(teams) {
+  return teams.map(t => ({ ...t, nrr: calcNRR(t.rf, t.of, t.ra, t.oa) }))
+              .sort((a,b) => b.pts - a.pts || b.nrr - a.nrr);
+}
+
+function teamDisplayName(key) {
+  return BASE[key].flag + ' ' + BASE[key].name;
+}
+
+// ============================================================
+// TEAM SELECTOR
+// ============================================================
+function selectTeam(team) {
+  currentTeam = team;
+  const cfg = TEAM_CONFIG[team];
+
+  // Update CSS vars
+  document.documentElement.style.setProperty('--team-accent', cfg.accent);
+  document.documentElement.style.setProperty('--team-glow', cfg.glow);
+  // India & Zimbabwe have bright/light accent colours — use dark text on those backgrounds
+  document.documentElement.style.setProperty('--team-on-accent', (team === 'india' || team === 'zim') ? '#0a0a0f' : '#fff');
+
+  // Active button style
+  ['india','sa','wi','zim'].forEach(t => {
+    document.getElementById('tbtn-' + t).className = 'team-btn' + (t === team ? ' active-' + t : '');
+  });
+
+  // Update active tab button color
+  document.querySelectorAll('.tab-btn.active').forEach(b => b.style.color = cfg.accent);
+
+  // Match 1
+  document.getElementById('m1-title').textContent   = cfg.m1Title;
+  document.getElementById('m1-subtitle').textContent = cfg.m1Sub;
+  document.getElementById('m1-detail').innerHTML     = cfg.m1Detail;
+
+  // Match 2 labels
+  const f2 = TEAM_FIXTURES[team].m2;
+  const A2 = teamDisplayName(f2.A), B2 = teamDisplayName(f2.B);
+  const C2 = teamDisplayName(f2.C), D2 = teamDisplayName(f2.D);
+  document.getElementById('m2-title').textContent          = `Match 2 — ${A2} vs ${B2}`;
+  document.getElementById('m2-bat-label').textContent      = BASE[f2.A].name;
+  document.getElementById('m2-chase-label').textContent    = BASE[f2.A].name;
+  document.getElementById('m2-team1-label-a').textContent  = A2;
+  document.getElementById('m2-team2-label-a').textContent  = B2;
+  document.getElementById('m2-team1-label-b').textContent  = A2;
+  document.getElementById('m2-team2-label-b').textContent  = B2;
+  document.getElementById('m2-concurrent-label').textContent = `Concurrent: ${C2} vs ${D2} (affects NRR)`;
+  document.getElementById('m2-c1-label').textContent       = C2;
+  document.getElementById('m2-c2-label').textContent       = D2;
+
+  // Match 3 labels
+  const f3 = TEAM_FIXTURES[team].m3;
+  const A3 = teamDisplayName(f3.A), B3 = teamDisplayName(f3.B);
+  const C3 = teamDisplayName(f3.C), D3 = teamDisplayName(f3.D);
+  document.getElementById('m3-title').textContent          = `Match 3 — ${A3} vs ${B3}`;
+  document.getElementById('m3-bat-label').textContent      = BASE[f3.A].name;
+  document.getElementById('m3-chase-label').textContent    = BASE[f3.A].name;
+  document.getElementById('m3-team1-label-a').textContent  = A3;
+  document.getElementById('m3-team2-label-a').textContent  = B3;
+  document.getElementById('m3-team1-label-b').textContent  = A3;
+  document.getElementById('m3-team2-label-b').textContent  = B3;
+  document.getElementById('m3-concurrent-label').textContent = `Concurrent: ${C3} vs ${D3} (affects NRR)`;
+  document.getElementById('m3-c1-label').textContent       = C3;
+  document.getElementById('m3-c2-label').textContent       = D3;
+
+  // Pre-fill
+  fillInputs(2);
+  fillInputs(3);
+
+  // Highlight standings row
+  ['india','sa','wi','zim'].forEach(t => {
+    const row = document.getElementById('str-' + t);
+    if (row) row.className = t === team ? 'active-team-row' : '';
+  });
+
+  // Refresh chances tab if sim already ran
+  if (lastSimCount) { renderSimBars(lastSimCount); renderPathSection(); }
+}
+
+function fillInputs(n) {
+  const pf  = PREFILL[`m${n}`][currentTeam];
+  const fix = TEAM_FIXTURES[currentTeam][`m${n}`];
+  const A   = BASE[fix.A].name, B = BASE[fix.B].name;
+  const C   = BASE[fix.C].name, D = BASE[fix.D].name;
+
+  if (n === 2) {
+    document.getElementById('m2-t1-r').value  = pf.t1r;
+    document.getElementById('m2-t1-o').value  = pf.t1o;
+    document.getElementById('m2-t2-r').value  = pf.t2r;
+    document.getElementById('m2-t2-o').value  = pf.t2o;
+    document.getElementById('m2-t1-r2').value = pf.t2r + 1;
+    document.getElementById('m2-t1-o2').value = '';
+    document.getElementById('m2-t2-r2').value = pf.t2r;
+    document.getElementById('m2-t2-o2').value = pf.t2o;
+    document.getElementById('m2-c1-r').value  = pf.cr;
+    document.getElementById('m2-c1-o').value  = pf.co;
+    document.getElementById('m2-c2-r').value  = pf.dr;
+    document.getElementById('m2-c2-o').value  = pf.dro;
+    document.getElementById('m2-hint').innerHTML =
+      `Pre-filled: <span>${A} ${pf.t1r}</span> vs <span>${B} ${pf.t2r}</span> · Adjust freely.`;
+    document.getElementById('m2-concurrent-hint').innerHTML =
+      `Pre-filled: <span>${C} ${pf.cr}</span> vs <span>${D} ${pf.dr}</span> · Adjust to change NRR effects.`;
+  } else {
+    document.getElementById('m3-t1-r').value  = pf.t1r;
+    document.getElementById('m3-t1-o').value  = pf.t1o;
+    document.getElementById('m3-t2-r').value  = pf.t2r;
+    document.getElementById('m3-t2-o').value  = pf.t2o;
+    document.getElementById('m3-t1-r2').value = pf.t2r + 1;
+    document.getElementById('m3-t1-o2').value = '';
+    document.getElementById('m3-t2-r2').value = pf.t2r;
+    document.getElementById('m3-t2-o2').value = pf.t2o;
+    document.getElementById('m3-c1-r').value  = pf.cr;
+    document.getElementById('m3-c1-o').value  = pf.co;
+    document.getElementById('m3-c2-r').value  = pf.dr;
+    document.getElementById('m3-c2-o').value  = pf.dro;
+    document.getElementById('m3-hint').innerHTML =
+      `Pre-filled with a Match 3 scenario. Adjust to explore different outcomes.`;
+    document.getElementById('m3-concurrent-hint').innerHTML =
+      `Pre-filled concurrent result — adjust to see NRR impact.`;
+  }
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.style.color = ''; });
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  btn.style.color = TEAM_CONFIG[currentTeam].accent;
+  if (id === 'chances' && !lastSimCount) runAndDisplay();
+}
+
+// ============================================================
+// STEP TOGGLE
+// ============================================================
+function toggleStep(id) {
+  const body = document.getElementById('body-' + id);
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+}
+
+// ============================================================
+// MODE
+// ============================================================
+function setMode(match, m) {
+  if (match === 'm2') m2mode = m; else m3mode = m;
+  document.getElementById(`${match}-first`).style.display  = m === 'first'  ? 'block' : 'none';
+  document.getElementById(`${match}-second`).style.display = m === 'second' ? 'block' : 'none';
+  document.getElementById(`${match}-btn-first`).classList.toggle('active',  m === 'first');
+  document.getElementById(`${match}-btn-second`).classList.toggle('active', m === 'second');
+}
+
+// ============================================================
+// READ INPUTS
+// ============================================================
+function readMatchInputs(n) {
+  const mode = n === 2 ? m2mode : m3mode;
+  let t1r, t1o, t2r, t2o;
+  if (n === 2) {
+    if (mode === 'first') {
+      t1r = parseFloat(document.getElementById('m2-t1-r').value);
+      t1o = parseOvers(document.getElementById('m2-t1-o').value);
+      t2r = parseFloat(document.getElementById('m2-t2-r').value);
+      t2o = parseOvers(document.getElementById('m2-t2-o').value);
+    } else {
+      t2r = parseFloat(document.getElementById('m2-t2-r2').value);
+      t2o = parseOvers(document.getElementById('m2-t2-o2').value);
+      t1r = parseFloat(document.getElementById('m2-t1-r2').value);
+      t1o = parseOvers(document.getElementById('m2-t1-o2').value);
+    }
+  } else {
+    if (mode === 'first') {
+      t1r = parseFloat(document.getElementById('m3-t1-r').value);
+      t1o = parseOvers(document.getElementById('m3-t1-o').value);
+      t2r = parseFloat(document.getElementById('m3-t2-r').value);
+      t2o = parseOvers(document.getElementById('m3-t2-o').value);
+    } else {
+      t2r = parseFloat(document.getElementById('m3-t2-r2').value);
+      t2o = parseOvers(document.getElementById('m3-t2-o2').value);
+      t1r = parseFloat(document.getElementById('m3-t1-r2').value);
+      t1o = parseOvers(document.getElementById('m3-t1-o2').value);
+    }
+  }
+  return { t1r, t1o, t2r, t2o };
+}
+
+// ============================================================
+// SUBMIT MATCH
+// ============================================================
+function submitMatch(n) {
+  const { t1r, t1o, t2r, t2o } = readMatchInputs(n);
+  if (isNaN(t1r) || isNaN(t2r)) { alert('Please enter both team scores'); return; }
+
+  const mode = n === 2 ? m2mode : m3mode;
+  // When chasing, winner can only score max 5 more than the batting team's total
+  if (mode === 'first'  && t2r > t1r + 5) { alert(`Chasing score can't be more than ${t1r + 5} (max 5 over the target).`); return; }
+  if (mode === 'second' && t1r > t2r + 5) { alert(`Chasing score can't be more than ${t2r + 5} (max 5 over the target).`); return; }
+
+  const fix  = TEAM_FIXTURES[currentTeam][`m${n}`];
+  const t1key = fix.A, t2key = fix.B, c1key = fix.C, c2key = fix.D;
+  const t1Wins = t1r > t2r;
+  const margin = Math.abs(t1r - t2r);
+  const methodStr = mode === 'first' ? `by ${margin} runs` : `by ${10 - Math.round(margin)} wickets`;
+
+  // Build updated team stats
+  const baseSource = n === 2 ? BASE : stateAfterM2;
+  const t1 = clone(baseSource[t1key]);
+  const t2 = clone(baseSource[t2key]);
+
+  t1.rf += t1r; t1.of += t1o; t1.ra += t2r; t1.oa += t2o; t1.p++;
+  t2.rf += t2r; t2.of += t2o; t2.ra += t1r; t2.oa += t1o; t2.p++;
+  if (t1Wins) { t1.pts += 2; t1.w++; t2.l++; } else { t2.pts += 2; t2.w++; t1.l++; }
+
+  // Concurrent match
+  const c1rEl = document.getElementById(`m${n}-c1-r`);
+  const c1oEl = document.getElementById(`m${n}-c1-o`);
+  const c2rEl = document.getElementById(`m${n}-c2-r`);
+  const c2oEl = document.getElementById(`m${n}-c2-o`);
+  const c1r   = parseFloat(c1rEl.value), c1o = parseOvers(c1oEl.value);
+  const c2r   = parseFloat(c2rEl.value), c2o = parseOvers(c2oEl.value);
+
+  const c1 = clone(baseSource[c1key]);
+  const c2 = clone(baseSource[c2key]);
+
+  if (!isNaN(c1r) && !isNaN(c2r)) {
+    c1.rf += c1r; c1.of += c1o; c1.ra += c2r; c1.oa += c2o; c1.p++;
+    c2.rf += c2r; c2.of += c2o; c2.ra += c1r; c2.oa += c1o; c2.p++;
+    if (c1r > c2r) { c1.pts += 2; c1.w++; c2.l++; } else { c2.pts += 2; c2.w++; c1.l++; }
+  }
+
+  // Build final map
+  const updatedMap = { [t1key]: t1, [t2key]: t2, [c1key]: c1, [c2key]: c2 };
+  const table      = buildSortedTable(Object.values(updatedMap));
+  const focusTeam  = updatedMap[currentTeam] || updatedMap[t1key];
+  const focusNRR   = calcNRR(focusTeam.rf, focusTeam.of, focusTeam.ra, focusTeam.oa);
+  const focusPos   = table.findIndex(r => r.name === BASE[currentTeam].name) + 1;
+  const teamName   = BASE[currentTeam].name;
+
+  if (n === 2) {
+    stateAfterM2 = updatedMap;
+    m2result = { t1Wins, margin, method: methodStr, focusPos, focusNRR, teamName };
+
+    const verdict = document.getElementById('verdict-m2');
+    const detail  = document.getElementById('detail-m2');
+
+    if (focusPos <= 2) {
+      verdict.textContent = `✅ ${teamName} in Top 2`;
+      verdict.className   = 'verdict qualify';
+      detail.innerHTML    = `<strong>${teamName}</strong> sit <strong>P${focusPos}</strong> with <strong>${focusTeam.pts} pts</strong> and NRR <strong>${fmtNRR(focusNRR)}</strong> after Match 2. Looking good — one more match to go.`;
+    } else {
+      const won = updatedMap[currentTeam] && updatedMap[currentTeam].pts > baseSource[currentTeam].pts;
+      if (won) {
+        verdict.textContent = `⚠️ ${teamName} Win but Outside Top 2`;
+        verdict.className   = 'verdict danger';
+        detail.innerHTML    = `<strong>${teamName}</strong> won but sit <strong>P${focusPos}</strong> with NRR <strong>${fmtNRR(focusNRR)}</strong>. They need a big result in Match 3.`;
+      } else {
+        verdict.textContent = `❌ ${teamName} in Serious Danger`;
+        verdict.className   = 'verdict out';
+        detail.innerHTML    = `<strong>${teamName}</strong> sit <strong>P${focusPos}</strong> with <strong>${focusTeam.pts} pts</strong>. Qualification now depends heavily on Match 3 and NRR.`;
+      }
+    }
+
+    // Store all 4 teams' match 2 data for NRR breakdowns
+    m2MatchData = {
+      [t1key]: { rf:t1r, ov:t1o, ra:t2r, oa:t2o, opp:BASE[t2key].name },
+      [t2key]: { rf:t2r, ov:t2o, ra:t1r, oa:t1o, opp:BASE[t1key].name },
+    };
+    if (!isNaN(c1r) && !isNaN(c2r)) {
+      m2MatchData[c1key] = { rf:c1r, ov:c1o, ra:c2r, oa:c2o, opp:BASE[c2key].name };
+      m2MatchData[c2key] = { rf:c2r, ov:c2o, ra:c1r, oa:c1o, opp:BASE[c1key].name };
+    }
+    document.getElementById('math-m2').innerHTML = buildTeamMath(currentTeam, 2);
+
+    document.getElementById('result-m2').classList.add('show');
+    document.getElementById('btn-m3-unlock').style.display = 'block';
+
+  } else {
+    m3result = { t1Wins, margin, method: methodStr, focusPos, focusNRR, teamName };
+
+    const verdict = document.getElementById('verdict-m3');
+    const detail  = document.getElementById('detail-m3');
+
+    if (focusPos <= 2) {
+      verdict.textContent = `🎉 ${teamName} Qualify for the Semi-Finals!`;
+      verdict.className   = 'verdict qualify';
+      detail.innerHTML    = `<strong>${teamName}</strong> finish <strong>P${focusPos}</strong> with <strong>${focusTeam.pts} pts</strong> and NRR <strong>${fmtNRR(focusNRR)}</strong>. They're through!`;
+    } else {
+      verdict.textContent = `💔 ${teamName} Eliminated — Finish P${focusPos}`;
+      verdict.className   = 'verdict out';
+      detail.innerHTML    = `<strong>${teamName}</strong> finish <strong>P${focusPos}</strong> with <strong>${focusTeam.pts} pts</strong> and NRR <strong>${fmtNRR(focusNRR)}</strong>. The campaign ends here.`;
+    }
+
+    // Store all 4 teams' match 3 data for NRR breakdowns
+    m3MatchData = {
+      [t1key]: { rf:t1r, ov:t1o, ra:t2r, oa:t2o, opp:BASE[t2key].name },
+      [t2key]: { rf:t2r, ov:t2o, ra:t1r, oa:t1o, opp:BASE[t1key].name },
+    };
+    if (!isNaN(c1r) && !isNaN(c2r)) {
+      m3MatchData[c1key] = { rf:c1r, ov:c1o, ra:c2r, oa:c2o, opp:BASE[c2key].name };
+      m3MatchData[c2key] = { rf:c2r, ov:c2o, ra:c1r, oa:c1o, opp:BASE[c1key].name };
+    }
+    document.getElementById('math-m3').innerHTML = buildTeamMath(currentTeam, 3);
+
+    document.getElementById('result-m3').classList.add('show');
+
+    // Final table
+    const tbody = document.getElementById('final-tbody');
+    const keyArr  = ['india','sa','wi','zim'];
+    const flagArr = ['🇮🇳','🇿🇦','🏝️','🇿🇼'];
+    tbody.innerHTML = table.map((r, i) => {
+      const teamKey  = keyArr.find(k => BASE[k].name === r.name);
+      const isActive = r.name === BASE[currentTeam].name;
+      const badge    = i < 2 ? `<span class="badge q">SF</span>` : `<span class="badge e">Out</span>`;
+      const flag     = flagArr[keyArr.indexOf(teamKey)] || '';
+      return `<tr class="${isActive ? 'active-team-row ' : ''}math-expandable" onclick="toggleTeamMath('${teamKey}')" style="cursor:pointer;" title="Click for NRR breakdown">
+        <td>${i + 1}</td>
+        <td>${flag} ${r.name} <span style="color:var(--muted);font-size:0.6rem;margin-left:0.2rem;">▾</span></td>
+        <td>${r.p}</td>
+        <td class="pts-cell">${r.pts}</td>
+        <td class="${r.nrr >= 0 ? 'nrr-pos' : 'nrr-neg'}">${fmtNRR(r.nrr)}</td>
+        <td>${r.rf} (${fmtOvDisplay(r.of)} ov)</td>
+        <td>${r.ra} (${fmtOvDisplay(r.oa)} ov)</td>
+        <td>${badge}</td>
+      </tr>
+      <tr id="math-row-${teamKey}" style="display:none;">
+        <td colspan="8" style="padding:0 0 0.75rem;">${buildTeamMath(teamKey)}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('final-table-wrap').style.display = 'block';
+  }
+}
+
+// ============================================================
+// UNLOCK M3
+// ============================================================
+function proceedToMatch3() {
+  const s3 = document.getElementById('step-m3');
+  s3.classList.remove('locked');
+  s3.classList.add('active');
+  s3.querySelector('.step-status').textContent = 'Active';
+  document.getElementById('body-m3').style.display = 'block';
+
+  const s2 = document.getElementById('step-m2');
+  s2.classList.remove('active');
+  s2.classList.add('completed');
+  s2.querySelector('.step-status').textContent = 'Done';
+
+  s3.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================================
+// SHARE
+// ============================================================
+function shareResult(n) {
+  const r = n === 2 ? m2result : m3result;
+  if (!r) return;
+  const tf = TEAM_FIXTURES[currentTeam];
+  const match = n === 2 ? `${BASE[tf.m2.A].name} vs ${BASE[tf.m2.B].name}` : `${BASE[tf.m3.A].name} vs ${BASE[tf.m3.B].name}`;
+  const emoji  = r.focusPos <= 2 ? '✅' : '❌';
+  const text   = `${emoji} ${r.teamName} — P${r.focusPos}, NRR ${fmtNRR(r.focusNRR)} after Match ${n}\n\nSimulate your own Group 1 scenario 👇\nbrokencricketdreams.com`;
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetAll() {
+  if (!confirm('Reset all match results?')) return;
+  location.reload();
+}
+
+// ============================================================
+// MONTE CARLO SIMULATION
+// ============================================================
+const TEAM_COLORS_MAP = { india:'#FF9933', sa:'#00b87a', wi:'#d4006e', zim:'#FFD700' };
+
+const ALL_REMAINING = [
+  { A: 'india', B: 'zim' },  // MD2
+  { A: 'sa',   B: 'wi'  },  // MD2
+  { A: 'india', B: 'wi' },  // MD3
+  { A: 'sa',   B: 'zim' },  // MD3
+];
+
+let lastSimCount = null;
+
+function runMonteCarlo(N) {
+  const count = { india:0, sa:0, wi:0, zim:0 };
+  const keys  = ['india','sa','wi','zim'];
+  for (let i = 0; i < N; i++) {
+    const t = {};
+    keys.forEach(k => { const b = BASE[k]; t[k] = { pts:b.pts, rf:b.rf, of:b.of, ra:b.ra, oa:b.oa }; });
+    for (const m of ALL_REMAINING) {
+      const aWins    = Math.random() < 0.5;
+      const winScore = Math.floor(Math.random() * 80 + 140);
+      const loseScore= Math.min(winScore - 5, Math.max(70, Math.floor(Math.random() * (winScore - 100) + 80)));
+      const t1r = aWins ? winScore : loseScore;
+      const t2r = aWins ? loseScore : winScore;
+      t[m.A].rf += t1r; t[m.A].of += 20; t[m.A].ra += t2r; t[m.A].oa += 20;
+      t[m.B].rf += t2r; t[m.B].of += 20; t[m.B].ra += t1r; t[m.B].oa += 20;
+      if (aWins) t[m.A].pts += 2; else t[m.B].pts += 2;
+    }
+    const sorted = keys.slice()
+      .map(k => ({ k, pts:t[k].pts, nrr:(t[k].rf/t[k].of) - (t[k].ra/t[k].oa) }))
+      .sort((a,b) => b.pts - a.pts || b.nrr - a.nrr);
+    count[sorted[0].k]++;
+    count[sorted[1].k]++;
+  }
+  return count;
+}
+
+function scenarioOutcome(pts, team) {
+  const keys = ['india','sa','wi','zim'];
+  const teamPts    = pts[team];
+  const teamsAbove = keys.filter(k => pts[k] > teamPts).length;
+  const teamsEqual = keys.filter(k => pts[k] === teamPts).length;
+  if (teamsAbove >= 2) return 'out';
+  if (teamsAbove === 1) return teamsEqual > 1 ? 'nrr' : 'safe';
+  return teamsEqual > 2 ? 'nrr' : 'safe';
+}
+
+function getPathRows(team) {
+  const m2Labels = { india:'vs Zimbabwe (Match 2)', sa:'vs West Indies (Match 2)', wi:'vs South Africa (Match 2)', zim:'vs India (Match 2)' };
+  const m3Labels = { india:'vs West Indies (Match 3)', sa:'vs Zimbabwe (Match 3)', wi:'vs India (Match 3)', zim:'vs South Africa (Match 3)' };
+  const rows = [];
+  for (let ownM2 = 1; ownM2 >= 0; ownM2--) {
+    for (let ownM3 = 1; ownM3 >= 0; ownM3--) {
+      let safe = 0, nrr = 0, out = 0;
+      for (let opp1 = 0; opp1 <= 1; opp1++) {
+        for (let opp2 = 0; opp2 <= 1; opp2++) {
+          let a, b, c, d;
+          if      (team === 'india') { a=ownM2; c=ownM3; b=opp1; d=opp2; }
+          else if (team === 'sa')    { b=ownM2; d=ownM3; a=opp1; c=opp2; }
+          else if (team === 'wi')    { b=1-ownM2; c=1-ownM3; a=opp1; d=opp2; }
+          else                       { a=1-ownM2; d=1-ownM3; b=opp1; c=opp2; }
+          const pts = {
+            india: 2*a + 2*c,
+            zim:   2*(1-a) + 2*(1-d),
+            sa:    2 + 2*b + 2*d,
+            wi:    6 - 2*b - 2*c,
+          };
+          const o = scenarioOutcome(pts, team);
+          if (o === 'safe') safe++; else if (o === 'nrr') nrr++; else out++;
+        }
+      }
+      rows.push({ ownM2, ownM3, safe, nrr, out, m2Label: m2Labels[team], m3Label: m3Labels[team] });
+    }
+  }
+  return rows;
+}
+
+function runAndDisplay() {
+  document.getElementById('chances-bars').innerHTML =
+    `<p style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--muted);padding:0.75rem 0;">Running 10,000 simulations…</p>`;
+  setTimeout(() => {
+    lastSimCount = runMonteCarlo(10000);
+    renderSimBars(lastSimCount);
+    renderPathSection();
+  }, 30);
+}
+
+function renderSimBars(count) {
+  const keys   = ['india','sa','wi','zim'];
+  const sorted = keys.slice().sort((a,b) => count[b] - count[a]);
+  document.getElementById('chances-bars').innerHTML = sorted.map(k => {
+    const pct   = (count[k] / 10000 * 100).toFixed(1);
+    const color = TEAM_COLORS_MAP[k];
+    return `<div class="sim-row${k === currentTeam ? ' sim-row-active' : ''}">
+      <div class="sim-flag">${BASE[k].flag}</div>
+      <div class="sim-name">${BASE[k].name}</div>
+      <div class="sim-bar-wrap"><div class="sim-bar" style="width:0%;background:${color};box-shadow:0 0 8px ${color}55;" data-pct="${pct}"></div></div>
+      <div class="sim-pct" style="color:${color};">${pct}%</div>
+    </div>`;
+  }).join('');
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.sim-bar').forEach(el => { el.style.width = el.dataset.pct + '%'; });
+  });
+}
+
+function renderPathSection() {
+  document.getElementById('path-title').textContent = `${BASE[currentTeam].name}'s Path to Qualification`;
+  const rows = getPathRows(currentTeam);
+  document.getElementById('path-scenarios').innerHTML = rows.map(r => {
+    const m2txt = (r.ownM2 ? 'Win ' : 'Lose ') + r.m2Label;
+    const m3txt = (r.ownM3 ? 'Win ' : 'Lose ') + r.m3Label;
+    const s = r.safe ? `<span class="pbadge safe">✓ ${r.safe}/4 Safe</span>` : '';
+    const n = r.nrr  ? `<span class="pbadge nrr">~ ${r.nrr}/4 NRR</span>`  : '';
+    const o = r.out  ? `<span class="pbadge out">✗ ${r.out}/4 Out</span>`  : '';
+    return `<div class="path-row">
+      <div class="path-label">${m2txt}<br><small style="color:var(--muted);">${m3txt}</small></div>
+      <div class="path-badges">${s}${n}${o}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// NRR MATH BREAKDOWN
+// ============================================================
+const M1_OPP = { india:'South Africa', sa:'India', wi:'Zimbabwe', zim:'West Indies' };
+// Keyed by team: { india: {rf,ov,ra,oa,opp}, sa: ..., wi: ..., zim: ... }
+let m2MatchData = null, m3MatchData = null;
+
+// For formula display: use plain decimal so the division can be verified by the reader
+function fmtOvCalc(ov) {
+  const n = Math.round(ov * 1000) / 1000;
+  return Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/\.?0+$/, '');
+}
+
+function buildTeamMath(teamKey, upTo = 3) {
+  const m1 = BASE[teamKey];
+  const rows = [{
+    label: `Match 1 vs ${M1_OPP[teamKey]}`,
+    rf: m1.rf, ov: m1.of, ra: m1.ra, oa: m1.oa,
+  }];
+  if (upTo >= 2 && m2MatchData && m2MatchData[teamKey]) {
+    const d = m2MatchData[teamKey];
+    rows.push({ label:`Match 2 vs ${d.opp}`, rf:d.rf, ov:d.ov, ra:d.ra, oa:d.oa });
+  }
+  if (upTo >= 3 && m3MatchData && m3MatchData[teamKey]) {
+    const d = m3MatchData[teamKey];
+    rows.push({ label:`Match 3 vs ${d.opp}`, rf:d.rf, ov:d.ov, ra:d.ra, oa:d.oa });
+  }
+
+  const cumRF  = rows.reduce((s,r)=>s+r.rf,0);
+  const cumOV  = rows.reduce((s,r)=>s+r.ov,0);
+  const cumRA  = rows.reduce((s,r)=>s+r.ra,0);
+  const cumOA  = rows.reduce((s,r)=>s+r.oa,0);
+  const cumNRR = calcNRR(cumRF, cumOV, cumRA, cumOA);
+
+  let html = `<div class="match-math"><div class="mm-title">NRR Breakdown — ${BASE[teamKey].name}</div>`;
+  rows.forEach(r => {
+    const nrr = calcNRR(r.rf, r.ov, r.ra, r.oa);
+    html += `<div class="mm-row">
+      <span class="mm-match">${r.label}</span>
+      <span class="mm-scores">Scored ${r.rf} (${fmtOvDisplay(r.ov)} ov) · Conceded ${r.ra} (${fmtOvDisplay(r.oa)} ov)</span>
+      <span class="mm-nrr ${nrr>=0?'nrr-pos':'nrr-neg'}">${fmtNRR(nrr)}</span>
+    </div>`;
+  });
+  html += `<div class="mm-divider"></div>
+    <div class="mm-formula">
+      (${cumRF} ÷ ${fmtOvCalc(cumOV)}) − (${cumRA} ÷ ${fmtOvCalc(cumOA)}) = ${(cumRF/cumOV).toFixed(3)} − ${(cumRA/cumOA).toFixed(3)} = <strong class="${cumNRR>=0?'nrr-pos':'nrr-neg'}">${fmtNRR(cumNRR)}</strong>
+    </div></div>`;
+  return html;
+}
+
+function toggleTeamMath(teamKey) {
+  const row = document.getElementById('math-row-' + teamKey);
+  if (!row) return;
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+
+// ============================================================
+// MATH ACCORDION
+// ============================================================
+function toggleMath() {
+  document.getElementById('math-btn').classList.toggle('open');
+  document.getElementById('math-body').classList.toggle('open');
+}
+
+// ============================================================
+// SHARE
+// ============================================================
+function shareTo(platform) {
+  const pageUrl = 'https://brokencricketdreams.com/t20-wc-2026-super-8s-group-1-simulator/';
+  const url  = encodeURIComponent(pageUrl);
+  const text = encodeURIComponent('🏏 Simulate T20 WC 2026 Super 8s Group 1 qualification — who makes the semis?');
+  if (platform === 'twitter')  { window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank'); return; }
+  if (platform === 'facebook') { window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank'); return; }
+  if (platform === 'whatsapp') { window.open(`https://wa.me/?text=${text}%20${url}`, '_blank'); return; }
+  if (platform === 'copy') {
+    navigator.clipboard.writeText(pageUrl).then(() => {
+      const btn = document.getElementById('copy-btn');
+      const orig = btn.innerHTML;
+      btn.classList.add('copied');
+      btn.innerHTML = '✓ Copied!';
+      setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = orig; }, 2000);
+    });
+  }
+}
+
+// ============================================================
+// THEME TOGGLE
+// ============================================================
+function toggleTheme() {
+  const html    = document.documentElement;
+  const isLight = html.dataset.theme === 'light';
+  html.dataset.theme = isLight ? 'dark' : 'light';
+  const btn = document.getElementById('theme-toggle-btn');
+  document.getElementById('theme-icon').textContent = isLight ? '☀️' : '🌙';
+  btn.lastChild.textContent = isLight ? ' Light mode' : ' Dark mode';
+  localStorage.setItem('bcd-theme', html.dataset.theme);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(function() {
+  const saved = localStorage.getItem('bcd-theme');
+  if (saved === 'light') {
+    document.documentElement.dataset.theme = 'light';
+    document.getElementById('theme-icon').textContent = '🌙';
+    document.getElementById('theme-toggle-btn').lastChild.textContent = ' Dark mode';
+  }
+})();
+selectTeam('india');
+</script>
+</body>
+</html>
